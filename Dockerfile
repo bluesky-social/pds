@@ -37,6 +37,7 @@ COPY --from=goat-build /tmp/goat-build /usr/local/bin/goat
 EXPOSE 3000
 ENV PDS_PORT=3000
 ENV NODE_ENV=production
+ENV PDS_SPACES_MIGRATION_JITTER_WINDOW_MS=0
 # potential perf issues w/ io_uring on this version of node
 ENV UV_USE_IO_URING=0
 
