@@ -9,7 +9,7 @@
   "license": "MIT",
   "dependencies": {
     "@atproto/lex": "^0.6.0",
-    "@atproto/pds": "0.5.69"
+    "@atproto/pds": "0.6.0"
   },
   "devDependencies": {
     "@types/express": "^4.17.25"
