@@ -66,7 +66,59 @@ void PDS.run({
 function getEnv() {
   const env = readEnv()
   env.version ||= ver(DISTRO_VER, pkg.version)
+  applyInviteConfig(env)
   return env
+}
+
+// Disabling invite codes lets anyone on the internet script account creation
+// on this PDS, which is routinely abused for spam and bot networks. The only
+// supported way to turn invites off is PDS_UNSAFE_DISABLE_INVITE_CODES=true,
+// and it is intended for local development and testing only. The legacy
+// PDS_INVITE_REQUIRED=false is still honored for backwards compatibility, but
+// is deprecated and warns loudly.
+function applyInviteConfig(env: ReturnType<typeof readEnv>) {
+  const unsafeDisable = process.env.PDS_UNSAFE_DISABLE_INVITE_CODES
+  const unsafeSet = unsafeDisable === 'true' || unsafeDisable === '1'
+  const legacySet = env.inviteRequired === false
+
+  if (unsafeSet && env.inviteRequired === true) {
+    throw new Error(
+      'Conflicting invite configuration: PDS_UNSAFE_DISABLE_INVITE_CODES=true ' +
+        'and PDS_INVITE_REQUIRED=true are both set. Remove one of them.'
+    )
+  }
+
+  if (!unsafeSet && !legacySet) {
+    env.inviteRequired = true
+    return
+  }
+
+  env.inviteRequired = false
+  console.warn(
+    [
+      '',
+      '################################################################',
+      '#  WARNING: INVITE CODES ARE DISABLED ON THIS PDS (UNSAFE)     #',
+      '################################################################',
+      '#  Anyone on the internet can create accounts on this server   #',
+      '#  with an automated script. Open PDSes are routinely abused   #',
+      '#  for spam and bot networks, and Relays may throttle or block #',
+      '#  hosts whose account counts grow abnormally fast.            #',
+      '#                                                              #',
+      '#  Only use this for local development or testing. To allow    #',
+      '#  public signups, keep invite codes required and issue them   #',
+      '#  from your own signup flow (see the README).                 #',
+      '################################################################',
+      legacySet && !unsafeSet
+        ? '#  PDS_INVITE_REQUIRED=false is deprecated. If you truly need  #\n' +
+          '#  this, set PDS_UNSAFE_DISABLE_INVITE_CODES=true instead.     #\n' +
+          '################################################################'
+        : null,
+      ''
+    ]
+      .filter((line) => line !== null)
+      .join('\n')
+  )
 }
 
 // e.g. ver('0.4', '0.5.1') -> '0.4.5001'
