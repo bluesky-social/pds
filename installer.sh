@@ -338,6 +338,8 @@ PDS_REPORT_SERVICE_DID=${PDS_REPORT_SERVICE_DID}
 PDS_CRAWLERS=${PDS_CRAWLERS}
 LOG_ENABLED=true
 PDS_RATE_LIMITS_ENABLED=true
+# Invite codes must stay required on any PDS reachable from the internet.
+# Disabling them lets anyone script mass signups on your server. See README.
 PDS_INVITE_REQUIRED=true
 PDS_CONFIG
 

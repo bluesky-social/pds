@@ -27,6 +27,7 @@ Head over to the [ATProto Touchers Discord](https://discord.atprotocol.dev/) to 
     - [goat CLI](#goat-cli)
     - [Creating an account](#creating-an-account)
     - [Creating an account using an invite code](#creating-an-account-using-an-invite-code)
+    - [Why invite codes are required](#why-invite-codes-are-required)
     - [Using the Bluesky app with your PDS](#using-the-bluesky-app-with-your-pds)
     - [Setting up SMTP](#setting-up-smtp)
       - [Common SMTP issues](#common-smtp-issues)
@@ -250,6 +251,18 @@ docker exec pds goat pds admin --admin-password PDS_ADMIN_PASSWORD create-invite
 
 When creating an account using the app, enter this invite code.
 
+### Why invite codes are required
+
+A PDS that does not require invite codes will create an account for anyone who calls `com.atproto.server.createAccount`. Spammers look for these servers and use scripts to register large numbers of accounts on them. This harms the network, and it harms you: Relays notice hosts whose account counts grow abnormally fast, and may throttle or block them.
+
+To let people sign up for your PDS, keep invite codes required and issue them from your own signup flow. For example, a small web app that you run can:
+
+1. Intermediate signups using methods like email confirmation, a CAPTCHA, a waitlist, a payment, or manual approval.
+2. Call `com.atproto.server.createInviteCode` on your PDS from your server, with `useCount` set to `1`. Keep `PDS_ADMIN_PASSWORD` on the server and never send it to the browser.
+3. Use the code to call `com.atproto.server.createAccount`.
+
+This keeps you in control of who can create accounts on your PDS and how fast.
+
 ### Using the Bluesky app with your PDS
 
 You can use the Bluesky app to connect to your PDS.
@@ -363,7 +376,6 @@ sudo pdsadmin update
 | `PDS_EMAIL_FROM_ADDRESS`                    | None                               |
 | `PDS_CONTACT_EMAIL_ADDRESS`                 | None                               |
 | `PDS_RATE_LIMITS_ENABLED`                   | `true`                             |
-| `PDS_INVITE_REQUIRED`                       | `true`                             |
 
 ### Customizing the appearance
 
