@@ -104,6 +104,8 @@ Ensure that you can ssh to your server and have root access.
 
 **Note:** It is a good security practice to restrict inbound ssh access (port 22/tcp) to your own computer's public IP address. You can check your current public IP address using [ifconfig.me](https://ifconfig.me/).
 
+If your cloud firewall supports it, apply the SSH restriction when creating the VM. [Measurements on fresh Ubuntu VPSs with password login enabled](https://nocthost.com/blog/new-vps-attacked-first-hour) put the first failed root login about four to eight minutes after boot.
+
 ### Open your cloud firewall for HTTP and HTTPS
 
 One of the most common sources of misconfiguration is not opening firewall ports correctly. Please be sure to double check this step.
