@@ -170,7 +170,7 @@ PDS installation successful!
 Check service status      : sudo systemctl status pds
 Watch service logs        : sudo docker logs -f pds
 Backup service data       : /pds
-PDS Admin command         : pdsadmin
+PDS Admin command         : docker exec pds goat pds admin
 
 Required Firewall Ports
 ------------------------------------------------------------------------
@@ -188,7 +188,7 @@ your-domain.net              A          your-ip-address
 
 Detected public IP of this server: your-ip-address
 
-To see pdsadmin commands, run "pdsadmin help"
+To see pds admin commands, run "docker exec pds goat pds admin"
 
 ========================================================================
 ```
@@ -336,7 +336,7 @@ LOG_LEVEL=debug
 
 The PDS can report metrics over [OpenTelemetry](https://opentelemetry.io/): host-level things like CPU, memory and disk, alongside PDS-level things like accounts created, sign-ins, OAuth grants, and XRPC request rate and latency.
 
-The [`monitoring/`](./monitoring) directory in this repo contains a self-contained Prometheus + Grafana + node_exporter stack and a ready-made Grafana dashboard. It is entirely optional, runs separately from the main PDS stack, and is not affected by `pdsadmin update`.
+The [`monitoring/`](./monitoring) directory in this repo contains a self-contained Prometheus + Grafana + node_exporter stack and a ready-made Grafana dashboard. It is entirely optional, runs separately from the main PDS stack, and is not affected by PDS updates.
 
 ```bash
 curl -sL https://github.com/bluesky-social/pds/archive/refs/heads/main.tar.gz \
@@ -348,10 +348,18 @@ You then add some `OTEL_*` variables to `/pds/pds.env` and restart the PDS. Ever
 
 ### Updating your PDS
 
-It is recommended that you keep your PDS up to date with new versions. This repo sets up [watchtower](https://github.com/nicholas-fedor/watchtower), which handles automatic updates. You can also use the `pdsadmin` tool to manually update your PDS.
+It is recommended that you keep your PDS up to date with new versions. This repo sets up [watchtower](https://github.com/nicholas-fedor/watchtower), which handles automatic updates. You can also update your PDS manually by pulling the latest image and recreating the container:
 
 ```bash
-sudo pdsadmin update
+sudo docker compose --file /pds/compose.yaml pull
+sudo docker compose --file /pds/compose.yaml up --detach
+```
+
+Occasionally the `compose.yaml` in this repo changes as well. To pick up those changes, download the latest version before running the commands above. This overwrites any local edits you have made to `/pds/compose.yaml`:
+
+```bash
+sudo curl --fail --silent --show-error --output /pds/compose.yaml \
+  https://raw.githubusercontent.com/bluesky-social/pds/main/compose.yaml
 ```
 
 ### Environment Variables
