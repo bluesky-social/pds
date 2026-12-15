@@ -235,7 +235,7 @@ You can run the `goat` command included in this container with `docker exec pds 
 Use `goat pds admin account create` to create an account if you haven't already:
 
 ```bash
-docker exec pds goat pds admin account create --admin-password `PDS_ADMIN_PASSWORD` --handle newuser.pds.net --email new-user@email.com --password new-password
+docker exec pds goat pds admin account create --admin-password PDS_ADMIN_PASSWORD --handle newuser.pds.net --email new-user@email.com --password new-password
 ```
 
 > [!NOTE]
