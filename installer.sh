@@ -18,7 +18,7 @@ GENERATE_K256_PRIVATE_KEY_CMD="openssl ecparam --name secp256k1 --genkey --noout
 # The Docker compose file.
 COMPOSE_URL="https://raw.githubusercontent.com/bluesky-social/pds/main/compose.yaml"
 
-# The pdsadmin script.
+# The pdsadmin script (deprecated; use goat in the PDS container instead).
 PDSADMIN_URL="https://raw.githubusercontent.com/bluesky-social/pds/main/pdsadmin.sh"
 
 # System dependencies.
@@ -396,7 +396,8 @@ SYSTEMD_UNIT_FILE
   fi
 
   #
-  # Download and install pdsadmin.
+  # Download and install pdsadmin. pdsadmin is deprecated in favor of goat,
+  # which is included in the PDS container, and is only kept for compatibility.
   #
   echo "* Downloading pdsadmin"
   curl \
@@ -442,7 +443,30 @@ INSTALLER_MESSAGE
   read -p "Create a PDS user account? (y/N): " CREATE_ACCOUNT_PROMPT
 
   if [[ "${CREATE_ACCOUNT_PROMPT}" =~ ^[Yy] ]]; then
-    pdsadmin account create
+    NEW_ACCOUNT_EMAIL=""
+    NEW_ACCOUNT_HANDLE=""
+    read -p "Enter an email address (e.g. alice@${PDS_HOSTNAME}): " NEW_ACCOUNT_EMAIL
+    read -p "Enter a handle (e.g. alice.${PDS_HOSTNAME}): " NEW_ACCOUNT_HANDLE
+    NEW_ACCOUNT_PASSWORD="$(openssl rand -base64 30 | tr -d "=+/" | cut -c1-24)"
+
+    # Pass the account details as environment variables to keep the password
+    # out of the process list.
+    if NEW_ACCOUNT_EMAIL="${NEW_ACCOUNT_EMAIL}" \
+      NEW_ACCOUNT_HANDLE="${NEW_ACCOUNT_HANDLE}" \
+      NEW_ACCOUNT_PASSWORD="${NEW_ACCOUNT_PASSWORD}" \
+      docker exec \
+      --env NEW_ACCOUNT_EMAIL \
+      --env NEW_ACCOUNT_HANDLE \
+      --env NEW_ACCOUNT_PASSWORD \
+      pds goat pds admin account create; then
+      cat <<ACCOUNT_MESSAGE
+
+Password : ${NEW_ACCOUNT_PASSWORD}
+-----------------------------
+Save this password, it will not be displayed again.
+
+ACCOUNT_MESSAGE
+    fi
   fi
 
 }

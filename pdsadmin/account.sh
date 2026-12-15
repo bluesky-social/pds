@@ -24,6 +24,29 @@ function curl_cmd_post_nofail {
 # The subcommand to run.
 SUBCOMMAND="${1:-}"
 
+# pdsadmin is deprecated. Point to the equivalent goat command.
+case "${SUBCOMMAND}" in
+  list) GOAT_COMMAND="account list" ;;
+  create) GOAT_COMMAND="account create --handle <HANDLE> --email <EMAIL> --password <PASSWORD>" ;;
+  delete) GOAT_COMMAND="account delete <DID>" ;;
+  takedown) GOAT_COMMAND="account takedown <DID>" ;;
+  untakedown) GOAT_COMMAND="account takedown --reverse <DID>" ;;
+  reset-password) GOAT_COMMAND="account reset-password <DID>" ;;
+  *) GOAT_COMMAND="account --help" ;;
+esac
+cat <<DEPRECATION >&2
+
+*****************************************************************
+* WARNING: pdsadmin is deprecated and will be removed in a future
+* release. Use goat, which is included in the PDS container:
+*
+*   docker exec pds goat pds admin ${GOAT_COMMAND}
+*
+* Run "docker exec pds goat pds admin --help" for all commands.
+*****************************************************************
+
+DEPRECATION
+
 #
 # account list
 #

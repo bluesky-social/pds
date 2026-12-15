@@ -59,3 +59,19 @@ Check systemd logs: journalctl --unit pds
 Check container logs: docker logs pds
 
 MESSAGE
+
+# pdsadmin is deprecated. Point to the equivalent docker commands.
+cat <<DEPRECATION >&2
+*****************************************************************
+* WARNING: pdsadmin is deprecated and will be removed in a future
+* release. Your PDS updates automatically via watchtower. To
+* update manually, run:
+*
+*   docker compose --file ${COMPOSE_FILE} pull
+*   docker compose --file ${COMPOSE_FILE} up --detach
+*
+* For account management, use goat, which is included in the PDS
+* container: docker exec pds goat pds admin --help
+*****************************************************************
+
+DEPRECATION

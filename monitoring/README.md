@@ -7,7 +7,7 @@ XRPC request rate and latency).
 ![The PDS Overview dashboard in Grafana, showing stat tiles for accounts created, sessions created, OAuth authorizations and XRPC request rate, above timeseries panels for top XRPC methods, request latency, account and session activity, and HTTP responses by status code.](https://raw.githubusercontent.com/bluesky-social/pds/main/assets/pds-dashboard.png)
 
 This is entirely optional and completely separate from the main PDS stack. It
-does not modify `/pds/compose.yaml` and is not touched by `pdsadmin update`.
+does not modify `/pds/compose.yaml` and is not touched by PDS updates.
 
 ## Check your PDS version first
 
