@@ -35,6 +35,8 @@ Head over to the [ATProto Touchers Discord](https://discord.atprotocol.dev/) to 
     - [Monitoring and metrics](#monitoring-and-metrics)
     - [Updating your PDS](#updating-your-pds)
     - [Environment Variables](#environment-variables)
+    - [Storing blobs in S3](#storing-blobs-in-s3)
+      - [Presigned downloads](#presigned-downloads)
     - [Customizing the appearance](#customizing-the-appearance)
     - [Migrating your PDS](#migrating-your-pds)
     - [Fixing a Relay desync](#fixing-a-relay-desync)
@@ -384,6 +386,42 @@ sudo curl --fail --silent --show-error --output /pds/compose.yaml \
 | `PDS_EMAIL_FROM_ADDRESS`                    | None                               |
 | `PDS_CONTACT_EMAIL_ADDRESS`                 | None                               |
 | `PDS_RATE_LIMITS_ENABLED`                   | `true`                             |
+
+### Storing blobs in S3
+
+By default the PDS stores blobs (images, video, and other media) on disk under `PDS_BLOBSTORE_DISK_LOCATION`. To store them in an S3-compatible bucket instead (AWS S3, Cloudflare R2, MinIO, etc.), remove `PDS_BLOBSTORE_DISK_LOCATION` from `pds.env` and set:
+
+| Environment Variable                   | Description                                                                 |
+| -------------------------------------- | --------------------------------------------------------------------------- |
+| `PDS_BLOBSTORE_S3_BUCKET`              | Bucket name.                                                                |
+| `PDS_BLOBSTORE_S3_REGION`              | Bucket region. Use `auto` for Cloudflare R2.                                |
+| `PDS_BLOBSTORE_S3_ENDPOINT`            | Endpoint URL for non-AWS providers, e.g. `https://<account-id>.r2.cloudflarestorage.com`. |
+| `PDS_BLOBSTORE_S3_FORCE_PATH_STYLE`    | `true` if your provider requires path-style URLs (common for MinIO).        |
+| `PDS_BLOBSTORE_S3_ACCESS_KEY_ID`       | Access key ID.                                                              |
+| `PDS_BLOBSTORE_S3_SECRET_ACCESS_KEY`   | Secret access key.                                                          |
+| `PDS_BLOBSTORE_S3_PRESIGNED_DOWNLOADS` | Redirect blob downloads to the bucket (see below). Defaults to `false`.     |
+
+Switching blob storage does not move existing blobs. Copy them over before switching a PDS that already has accounts.
+
+#### Presigned downloads
+
+With S3 storage, the PDS normally streams every blob download through itself. If you set `PDS_BLOBSTORE_S3_PRESIGNED_DOWNLOADS=true`, it instead answers `com.atproto.sync.getBlob` with a redirect to a short-lived presigned URL, so clients download straight from the bucket and the PDS uses less bandwidth. Only enable it when all of the following are true:
+
+- **The bucket is not publicly readable.** Blobs should only be served through presigned URLs, which the PDS issues after checking that the account and blob are still available.
+- **Clients can reach the bucket's endpoint.** Leave it disabled for a MinIO container on a private network or a VPC-only endpoint. The Bluesky AppView only follows redirects to public `https:` URLs.
+- **The bucket's CORS rules allow any origin, `GET`, and any request header.** After the redirect, browsers send `Origin: null` rather than the web app's origin, so listing specific app origins breaks web clients. Browsers also resend the app's request headers (all but `Authorization`), so those must be allowed too.
+
+For example, as an S3 CORS configuration:
+
+```json
+[
+  {
+    "AllowedOrigins": ["*"],
+    "AllowedMethods": ["GET"],
+    "AllowedHeaders": ["*"]
+  }
+]
+```
 
 ### Customizing the appearance
 
