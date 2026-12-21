@@ -342,6 +342,10 @@ PDS_RATE_LIMITS_ENABLED=true
 # Disabling them lets anyone script mass signups on your server. See README.
 PDS_INVITE_REQUIRED=true
 PDS_CONFIG
+  #
+  # fix pds.env file permissions
+  #
+  chmod o= ${PDS_DATADIR}/pds.env
 
   #
   # Download and install pds launcher.
