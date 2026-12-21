@@ -6,6 +6,18 @@ set -o pipefail
 PDS_ENV_FILE=${PDS_ENV_FILE:-"/pds/pds.env"}
 source "${PDS_ENV_FILE}"
 
+# pdsadmin is deprecated. Point to the equivalent goat command.
+cat <<DEPRECATION >&2
+
+*****************************************************************
+* WARNING: pdsadmin is deprecated and will be removed in a future
+* release. Use goat, which is included in the PDS container:
+*
+*   docker exec pds goat relay host request-crawl ${PDS_HOSTNAME}
+*****************************************************************
+
+DEPRECATION
+
 RELAY_HOSTS="${1:-}"
 if [[ "${RELAY_HOSTS}" == "" ]]; then
   RELAY_HOSTS="${PDS_CRAWLERS}"

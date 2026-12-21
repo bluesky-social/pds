@@ -35,6 +35,8 @@ Head over to the [ATProto Touchers Discord](https://discord.atprotocol.dev/) to 
     - [Monitoring and metrics](#monitoring-and-metrics)
     - [Updating your PDS](#updating-your-pds)
     - [Environment Variables](#environment-variables)
+    - [Storing blobs in S3](#storing-blobs-in-s3)
+      - [Presigned downloads](#presigned-downloads)
     - [Customizing the appearance](#customizing-the-appearance)
     - [Migrating your PDS](#migrating-your-pds)
     - [Fixing a Relay desync](#fixing-a-relay-desync)
@@ -170,7 +172,7 @@ PDS installation successful!
 Check service status      : sudo systemctl status pds
 Watch service logs        : sudo docker logs -f pds
 Backup service data       : /pds
-PDS Admin command         : pdsadmin
+PDS Admin command         : docker exec pds goat pds admin
 
 Required Firewall Ports
 ------------------------------------------------------------------------
@@ -188,7 +190,7 @@ your-domain.net              A          your-ip-address
 
 Detected public IP of this server: your-ip-address
 
-To see pdsadmin commands, run "pdsadmin help"
+To see pds admin commands, run "docker exec pds goat pds admin"
 
 ========================================================================
 ```
@@ -235,7 +237,7 @@ You can run the `goat` command included in this container with `docker exec pds 
 Use `goat pds admin account create` to create an account if you haven't already:
 
 ```bash
-docker exec pds goat pds admin account create --admin-password `PDS_ADMIN_PASSWORD` --handle newuser.pds.net --email new-user@email.com --password new-password
+docker exec pds goat pds admin account create --admin-password PDS_ADMIN_PASSWORD --handle newuser.pds.net --email new-user@email.com --password new-password
 ```
 
 > [!NOTE]
@@ -336,7 +338,7 @@ LOG_LEVEL=debug
 
 The PDS can report metrics over [OpenTelemetry](https://opentelemetry.io/): host-level things like CPU, memory and disk, alongside PDS-level things like accounts created, sign-ins, OAuth grants, and XRPC request rate and latency.
 
-The [`monitoring/`](./monitoring) directory in this repo contains a self-contained Prometheus + Grafana + node_exporter stack and a ready-made Grafana dashboard. It is entirely optional, runs separately from the main PDS stack, and is not affected by `pdsadmin update`.
+The [`monitoring/`](./monitoring) directory in this repo contains a self-contained Prometheus + Grafana + node_exporter stack and a ready-made Grafana dashboard. It is entirely optional, runs separately from the main PDS stack, and is not affected by PDS updates.
 
 ```bash
 curl -sL https://github.com/bluesky-social/pds/archive/refs/heads/main.tar.gz \
@@ -348,10 +350,18 @@ You then add some `OTEL_*` variables to `/pds/pds.env` and restart the PDS. Ever
 
 ### Updating your PDS
 
-It is recommended that you keep your PDS up to date with new versions. This repo sets up [watchtower](https://github.com/nicholas-fedor/watchtower), which handles automatic updates. You can also use the `pdsadmin` tool to manually update your PDS.
+It is recommended that you keep your PDS up to date with new versions. This repo sets up [watchtower](https://github.com/nicholas-fedor/watchtower), which handles automatic updates. You can also update your PDS manually by pulling the latest image and recreating the container:
 
 ```bash
-sudo pdsadmin update
+sudo docker compose --file /pds/compose.yaml pull
+sudo docker compose --file /pds/compose.yaml up --detach
+```
+
+Occasionally the `compose.yaml` in this repo changes as well. To pick up those changes, download the latest version before running the commands above. This overwrites any local edits you have made to `/pds/compose.yaml`:
+
+```bash
+sudo curl --fail --silent --show-error --output /pds/compose.yaml \
+  https://raw.githubusercontent.com/bluesky-social/pds/main/compose.yaml
 ```
 
 ### Environment Variables
@@ -359,6 +369,7 @@ sudo pdsadmin update
 | Environment Variable                        | Default                            |
 | ------------------------------------------- | ---------------------------------- |
 | `PDS_HOSTNAME`                              | None                               |
+| `PDS_PORT`                                  | `3000`                             | 
 | `PDS_JWT_SECRET`                            | None                               |
 | `PDS_ADMIN_PASSWORD`                        | None                               |
 | `PDS_PLC_ROTATION_KEY_K256_PRIVATE_KEY_HEX` | None                               |
@@ -376,6 +387,42 @@ sudo pdsadmin update
 | `PDS_EMAIL_FROM_ADDRESS`                    | None                               |
 | `PDS_CONTACT_EMAIL_ADDRESS`                 | None                               |
 | `PDS_RATE_LIMITS_ENABLED`                   | `true`                             |
+
+### Storing blobs in S3
+
+By default the PDS stores blobs (images, video, and other media) on disk under `PDS_BLOBSTORE_DISK_LOCATION`. To store them in an S3-compatible bucket instead (AWS S3, Cloudflare R2, MinIO, etc.), remove `PDS_BLOBSTORE_DISK_LOCATION` from `pds.env` and set:
+
+| Environment Variable                   | Description                                                                 |
+| -------------------------------------- | --------------------------------------------------------------------------- |
+| `PDS_BLOBSTORE_S3_BUCKET`              | Bucket name.                                                                |
+| `PDS_BLOBSTORE_S3_REGION`              | Bucket region. Use `auto` for Cloudflare R2.                                |
+| `PDS_BLOBSTORE_S3_ENDPOINT`            | Endpoint URL for non-AWS providers, e.g. `https://<account-id>.r2.cloudflarestorage.com`. |
+| `PDS_BLOBSTORE_S3_FORCE_PATH_STYLE`    | `true` if your provider requires path-style URLs (common for MinIO).        |
+| `PDS_BLOBSTORE_S3_ACCESS_KEY_ID`       | Access key ID.                                                              |
+| `PDS_BLOBSTORE_S3_SECRET_ACCESS_KEY`   | Secret access key.                                                          |
+| `PDS_BLOBSTORE_S3_PRESIGNED_DOWNLOADS` | Redirect blob downloads to the bucket (see below). Defaults to `false`.     |
+
+Switching blob storage does not move existing blobs. Copy them over before switching a PDS that already has accounts.
+
+#### Presigned downloads
+
+With S3 storage, the PDS normally streams every blob download through itself. If you set `PDS_BLOBSTORE_S3_PRESIGNED_DOWNLOADS=true`, it instead answers `com.atproto.sync.getBlob` with a redirect to a short-lived presigned URL, so clients download straight from the bucket and the PDS uses less bandwidth. Only enable it when all of the following are true:
+
+- **The bucket is not publicly readable.** Blobs should only be served through presigned URLs, which the PDS issues after checking that the account and blob are still available.
+- **Clients can reach the bucket's endpoint.** Leave it disabled for a MinIO container on a private network or a VPC-only endpoint. The Bluesky AppView only follows redirects to public `https:` URLs.
+- **The bucket's CORS rules allow any origin, `GET`, and any request header.** After the redirect, browsers send `Origin: null` rather than the web app's origin, so listing specific app origins breaks web clients. Browsers also resend the app's request headers (all but `Authorization`), so those must be allowed too.
+
+For example, as an S3 CORS configuration:
+
+```json
+[
+  {
+    "AllowedOrigins": ["*"],
+    "AllowedMethods": ["GET"],
+    "AllowedHeaders": ["*"]
+  }
+]
+```
 
 ### Customizing the appearance
 

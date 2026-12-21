@@ -6,7 +6,7 @@ ENV GODEBUG="netdns=go"
 ENV GOTOOLCHAIN=local
 WORKDIR /tmp
 RUN apk add --no-cache git
-RUN git clone https://github.com/bluesky-social/goat.git && cd goat && git checkout v0.2.7 && go build -o /tmp/goat-build .
+RUN git clone https://github.com/bluesky-social/goat.git && cd goat && git checkout v0.2.11 && go build -o /tmp/goat-build .
 
 # NOTE there is an additional build stage below that should match
 FROM node:24.22.1-alpine3.23 AS build

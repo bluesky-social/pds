@@ -3,6 +3,11 @@ set -o errexit
 set -o nounset
 set -o pipefail
 
+# DEPRECATED: pdsadmin will be removed in a future release. Use goat, which is
+# included in the PDS container (docker exec pds goat pds admin --help), for
+# account management, and docker compose to update the PDS manually. Each
+# subcommand script prints a deprecation warning when run.
+
 PDSADMIN_BASE_URL="https://raw.githubusercontent.com/bluesky-social/pds/main/pdsadmin"
 
 # Command to run.
