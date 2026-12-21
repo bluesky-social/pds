@@ -369,6 +369,7 @@ sudo curl --fail --silent --show-error --output /pds/compose.yaml \
 | Environment Variable                        | Default                            |
 | ------------------------------------------- | ---------------------------------- |
 | `PDS_HOSTNAME`                              | None                               |
+| `PDS_PORT`                                  | `3000`                             | 
 | `PDS_JWT_SECRET`                            | None                               |
 | `PDS_ADMIN_PASSWORD`                        | None                               |
 | `PDS_PLC_ROTATION_KEY_K256_PRIVATE_KEY_HEX` | None                               |
